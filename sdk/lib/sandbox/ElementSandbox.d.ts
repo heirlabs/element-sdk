@@ -8,6 +8,8 @@ export declare class ElementSandbox {
     private permissions;
     private elementId;
     private messageHandlers;
+    private messageChannelActive;
+    private readonly messageListener;
     constructor(elementId: string, permissions: ElementPermissions);
     /**
      * Create the sandbox iframe
