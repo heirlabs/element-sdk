@@ -52,4 +52,13 @@ describe('BuildCommand compiler lifecycle', () => {
     ).rejects.toBe(buildError);
     expect(mockCompiler.close).toHaveBeenCalledTimes(1);
   });
+
+  it('reports an error raised while closing the compiler', async () => {
+    const closeError = new Error('webpack close failed');
+    mockCompiler.close.mockImplementation(callback => callback(closeError));
+
+    await expect(
+      new BuildCommand({ minify: true, sourcemap: false, analyze: false }).execute()
+    ).rejects.toBe(closeError);
+  });
 });
