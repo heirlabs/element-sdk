@@ -27,7 +27,8 @@ class ValidateCommand {
             // Report results
             const errors = issues.filter(i => i.type === 'error');
             const warnings = issues.filter(i => i.type === 'warning');
-            if (errors.length > 0) {
+            const validationFailed = errors.length > 0 || (this.options.strict && warnings.length > 0);
+            if (validationFailed) {
                 spinner.fail('Validation failed');
                 console.log();
                 console.log(chalk_1.default.red('❌ Errors:'));
@@ -50,7 +51,7 @@ class ValidateCommand {
                 console.log(chalk_1.default.green('🎉 Element validation passed with no issues!'));
             }
             console.log();
-            if (errors.length > 0) {
+            if (validationFailed) {
                 throw new Error('Validation failed');
             }
         }
