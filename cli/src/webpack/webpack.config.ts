@@ -1,4 +1,5 @@
 import webpack from 'webpack';
+import fs from 'fs';
 import path from 'path';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import ReactRefreshWebpackPlugin from '@pmmmwh/react-refresh-webpack-plugin';
@@ -11,10 +12,14 @@ export interface WebpackConfigOptions {
 
 export function createWebpackConfig(options: WebpackConfigOptions): webpack.Configuration {
   const isDevelopment = options.mode === 'development';
+  const tsxEntry = './src/index.tsx';
+  const tsEntry = './src/index.ts';
+  const entry = !fs.existsSync(path.resolve(process.cwd(), tsxEntry)) &&
+    fs.existsSync(path.resolve(process.cwd(), tsEntry)) ? tsEntry : tsxEntry;
   
   return {
     mode: options.mode,
-    entry: './src/index.tsx',
+    entry,
     
     output: {
       path: path.resolve(process.cwd(), 'dist'),
@@ -91,4 +96,4 @@ export function createWebpackConfig(options: WebpackConfigOptions): webpack.Conf
       errorDetails: true
     }
   };
-} 
+}

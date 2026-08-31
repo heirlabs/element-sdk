@@ -4,14 +4,19 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createWebpackConfig = void 0;
+const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const html_webpack_plugin_1 = __importDefault(require("html-webpack-plugin"));
 const react_refresh_webpack_plugin_1 = __importDefault(require("@pmmmwh/react-refresh-webpack-plugin"));
 function createWebpackConfig(options) {
     const isDevelopment = options.mode === 'development';
+    const tsxEntry = './src/index.tsx';
+    const tsEntry = './src/index.ts';
+    const entry = !fs_1.default.existsSync(path_1.default.resolve(process.cwd(), tsxEntry)) &&
+        fs_1.default.existsSync(path_1.default.resolve(process.cwd(), tsEntry)) ? tsEntry : tsxEntry;
     return {
         mode: options.mode,
-        entry: './src/index.tsx',
+        entry,
         output: {
             path: path_1.default.resolve(process.cwd(), 'dist'),
             filename: isDevelopment ? '[name].js' : '[name].[contenthash].js',
