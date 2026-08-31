@@ -99,6 +99,15 @@ export class ElementAPIProxy implements ElementAPI {
   on(event: string, handler: (data: any) => void): () => void {
     // Wrap handler to check permissions
     const wrappedHandler = (payload: any) => {
+      if (
+        payload === null ||
+        typeof payload !== 'object' ||
+        typeof payload.source !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(payload, 'data')
+      ) {
+        return;
+      }
+
       // Check if this element can receive from the source
       const canReceive = this.permissions.canReceiveFrom.includes('*') ||
                         this.permissions.canReceiveFrom.includes(payload.source);
@@ -110,4 +119,4 @@ export class ElementAPIProxy implements ElementAPI {
 
     return this.actualAPI.on(event, wrappedHandler);
   }
-} 
+}
