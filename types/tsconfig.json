@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "lib": ["ES2020", "DOM"],
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2020",
+    "types": []
+  },
+  "files": ["index.d.ts"]
+}
