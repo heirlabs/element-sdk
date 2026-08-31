@@ -34,10 +34,10 @@ class ElementEventEmitter extends events_1.EventEmitter {
      * Get event history
      */
     getHistory(event) {
-        if (event) {
-            return this.eventHistory.filter(e => e.event === event);
-        }
-        return [...this.eventHistory];
+        const history = event !== undefined
+            ? this.eventHistory.filter(entry => entry.event === event)
+            : this.eventHistory;
+        return history.map(entry => ({ ...entry }));
     }
     /**
      * Clear event history
