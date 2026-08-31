@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import chalk from 'chalk';
 import ora from 'ora';
+import fs from 'fs-extra';
 
 export interface ServeOptions {
   port: string;
@@ -22,6 +23,9 @@ export class ServeCommand {
       
       // Serve static files
       const staticPath = path.resolve(process.cwd(), this.directory);
+      if (!await fs.pathExists(staticPath)) {
+        throw new Error(`Directory not found: ${staticPath}`);
+      }
       app.use(express.static(staticPath));
       
       // Fallback to index.html for SPA routing
@@ -57,4 +61,4 @@ export class ServeCommand {
       throw error;
     }
   }
-} 
+}

@@ -8,6 +8,7 @@ const express_1 = __importDefault(require("express"));
 const path_1 = __importDefault(require("path"));
 const chalk_1 = __importDefault(require("chalk"));
 const ora_1 = __importDefault(require("ora"));
+const fs_extra_1 = __importDefault(require("fs-extra"));
 class ServeCommand {
     constructor(directory, options) {
         this.directory = directory;
@@ -20,6 +21,9 @@ class ServeCommand {
             const app = (0, express_1.default)();
             // Serve static files
             const staticPath = path_1.default.resolve(process.cwd(), this.directory);
+            if (!await fs_extra_1.default.pathExists(staticPath)) {
+                throw new Error(`Directory not found: ${staticPath}`);
+            }
             app.use(express_1.default.static(staticPath));
             // Fallback to index.html for SPA routing
             app.get('*', (req, res) => {
