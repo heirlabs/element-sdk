@@ -93,19 +93,39 @@ class ElementValidator {
                 });
             }
             // Validate resource limits
-            if (manifest.permissions.maxMemory && manifest.permissions.maxMemory > 100) {
-                warnings.push({
-                    code: 'HIGH_MEMORY_LIMIT',
-                    message: 'Memory limit exceeds recommended 100MB',
-                    field: 'permissions.maxMemory'
-                });
+            if (manifest.permissions.maxMemory !== undefined) {
+                if (!Number.isFinite(manifest.permissions.maxMemory) ||
+                    manifest.permissions.maxMemory <= 0) {
+                    errors.push({
+                        code: 'INVALID_MEMORY_LIMIT',
+                        message: 'Memory limit must be a positive finite number',
+                        field: 'permissions.maxMemory'
+                    });
+                }
+                else if (manifest.permissions.maxMemory > 100) {
+                    warnings.push({
+                        code: 'HIGH_MEMORY_LIMIT',
+                        message: 'Memory limit exceeds recommended 100MB',
+                        field: 'permissions.maxMemory'
+                    });
+                }
             }
-            if (manifest.permissions.maxCpu && manifest.permissions.maxCpu > 50) {
-                warnings.push({
-                    code: 'HIGH_CPU_LIMIT',
-                    message: 'CPU limit exceeds recommended 50%',
-                    field: 'permissions.maxCpu'
-                });
+            if (manifest.permissions.maxCpu !== undefined) {
+                if (!Number.isFinite(manifest.permissions.maxCpu) ||
+                    manifest.permissions.maxCpu <= 0) {
+                    errors.push({
+                        code: 'INVALID_CPU_LIMIT',
+                        message: 'CPU limit must be a positive finite number',
+                        field: 'permissions.maxCpu'
+                    });
+                }
+                else if (manifest.permissions.maxCpu > 50) {
+                    warnings.push({
+                        code: 'HIGH_CPU_LIMIT',
+                        message: 'CPU limit exceeds recommended 50%',
+                        field: 'permissions.maxCpu'
+                    });
+                }
             }
         }
         // Validate dependencies
