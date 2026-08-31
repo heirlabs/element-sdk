@@ -14,12 +14,12 @@ export class TestCommand {
     console.log(chalk.blue('🧪 Running element tests...'));
     console.log();
 
-    const args = ['test'];
-    
+    const args: string[] = [];
+
     if (this.options.watch) {
       args.push('--watch');
     }
-    
+
     if (this.options.coverage) {
       args.push('--coverage');
     }
@@ -48,4 +48,4 @@ export class TestCommand {
       });
     });
   }
-} 
+}
