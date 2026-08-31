@@ -71,7 +71,14 @@ class DefaiElement extends events_1.EventEmitter {
         this.context = context;
         this.mounted = true;
         this.emit('lifecycle', { event: 'mount' });
-        await this.onMount(context);
+        try {
+            await this.onMount(context);
+        }
+        catch (error) {
+            this.mounted = false;
+            this.context = undefined;
+            throw error;
+        }
     }
     async _unmount() {
         if (!this.mounted) {
