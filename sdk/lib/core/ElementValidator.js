@@ -12,6 +12,16 @@ class ElementValidator {
     static validateManifest(manifest) {
         const errors = [];
         const warnings = [];
+        if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) {
+            return {
+                valid: false,
+                errors: [{
+                        code: 'INVALID_MANIFEST',
+                        message: 'Element manifest must be an object'
+                    }],
+                warnings
+            };
+        }
         // Validate metadata
         if (!manifest.metadata) {
             errors.push({
