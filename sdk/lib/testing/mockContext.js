@@ -5,6 +5,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createMockContext = void 0;
 function createMockContext(overrides) {
+    const storage = new Map();
     const mockAPI = {
         getPortfolio: async () => [
             {
@@ -56,13 +57,10 @@ function createMockContext(overrides) {
             return prices;
         },
         saveData: async (key, value) => {
-            // Mock implementation - in real tests, this could use localStorage or memory
-            console.log(`Mock saveData: ${key} = ${JSON.stringify(value)}`);
+            storage.set(key, value);
         },
         loadData: async (key) => {
-            // Mock implementation
-            console.log(`Mock loadData: ${key}`);
-            return null;
+            return storage.has(key) ? storage.get(key) : null;
         },
         sendNotification: (options) => {
             console.log(`Mock notification: ${options.title} - ${options.message}`);

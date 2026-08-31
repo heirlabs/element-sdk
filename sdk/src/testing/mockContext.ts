@@ -5,6 +5,7 @@
 import { ElementContext, ElementAPI, UserTier } from '../interfaces';
 
 export function createMockContext(overrides?: Partial<ElementContext>): ElementContext {
+  const storage = new Map<string, any>();
   const mockAPI: ElementAPI = {
     getPortfolio: async () => [
       {
@@ -59,14 +60,11 @@ export function createMockContext(overrides?: Partial<ElementContext>): ElementC
     },
     
     saveData: async (key, value) => {
-      // Mock implementation - in real tests, this could use localStorage or memory
-      console.log(`Mock saveData: ${key} = ${JSON.stringify(value)}`);
+      storage.set(key, value);
     },
     
     loadData: async (key) => {
-      // Mock implementation
-      console.log(`Mock loadData: ${key}`);
-      return null;
+      return storage.has(key) ? storage.get(key) : null;
     },
     
     sendNotification: (options) => {
@@ -113,4 +111,4 @@ export function createMockContext(overrides?: Partial<ElementContext>): ElementC
     containerSize: { width: 400, height: 600 },
     ...overrides
   };
-} 
+}
