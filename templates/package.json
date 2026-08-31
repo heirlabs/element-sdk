@@ -11,6 +11,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "prebuild": "node -e \"require('fs').rmSync('lib', { recursive: true, force: true })\"",
     "build": "tsc",
     "dev": "tsc --watch",
     "test": "jest --passWithNoTests",
