@@ -4,8 +4,19 @@
  */
 
 export { createMockContext } from '@defai/element-sdk';
+import type { ElementMetadata, ElementPermissions } from '@defai/element-sdk';
 
-export function createTestElement(overrides?: any) {
+export interface TestElementOverrides {
+  metadata?: Partial<ElementMetadata>;
+  permissions?: Partial<ElementPermissions>;
+}
+
+export interface TestElement {
+  metadata: ElementMetadata;
+  permissions: ElementPermissions;
+}
+
+export function createTestElement(overrides?: TestElementOverrides): TestElement {
   return {
     metadata: {
       id: 'test-element',
@@ -36,4 +47,4 @@ export function createTestElement(overrides?: any) {
       ...overrides?.permissions
     }
   };
-} 
+}
