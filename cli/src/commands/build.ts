@@ -44,11 +44,21 @@ export class BuildCommand {
       
       const stats = await new Promise<webpack.Stats>((resolve, reject) => {
         compiler.run((err: Error | null, stats?: webpack.Stats) => {
-          if (err) {
-            reject(err);
-            return;
-          }
-          resolve(stats!);
+          compiler.close((closeError?: Error | null) => {
+            if (err) {
+              reject(err);
+              return;
+            }
+            if (closeError) {
+              reject(closeError);
+              return;
+            }
+            if (!stats) {
+              reject(new Error('Webpack did not return build statistics'));
+              return;
+            }
+            resolve(stats);
+          });
         });
       });
 
@@ -95,4 +105,4 @@ export class BuildCommand {
       throw error;
     }
   }
-} 
+}
