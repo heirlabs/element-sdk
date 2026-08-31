@@ -50,9 +50,8 @@ exports.useElementEvents = useElementEvents;
 function useElementSize() {
     const [size, setSize] = (0, react_1.useState)({ width: 400, height: 600 });
     (0, react_1.useEffect)(() => {
+        const container = document.getElementById('element-root');
         const handleResize = () => {
-            // In production, get size from element container
-            const container = document.getElementById('element-root');
             if (container) {
                 setSize({
                     width: container.clientWidth,
@@ -60,8 +59,13 @@ function useElementSize() {
                 });
             }
         };
-        window.addEventListener('resize', handleResize);
         handleResize();
+        if (container && typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(handleResize);
+            observer.observe(container);
+            return () => observer.disconnect();
+        }
+        window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
     return size;

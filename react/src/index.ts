@@ -65,9 +65,8 @@ export function useElementSize() {
   const [size, setSize] = useState({ width: 400, height: 600 });
   
   useEffect(() => {
+    const container = document.getElementById('element-root');
     const handleResize = () => {
-      // In production, get size from element container
-      const container = document.getElementById('element-root');
       if (container) {
         setSize({
           width: container.clientWidth,
@@ -75,10 +74,16 @@ export function useElementSize() {
         });
       }
     };
-    
-    window.addEventListener('resize', handleResize);
+
     handleResize();
-    
+
+    if (container && typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(handleResize);
+      observer.observe(container);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   
@@ -105,4 +110,4 @@ export function useElementTheme() {
   }, []);
   
   return theme;
-} 
+}
