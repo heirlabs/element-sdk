@@ -4,10 +4,17 @@
  */
 
 export const basicTemplate = `
-import { DefaiElement } from '@defai/element-sdk';
+import {
+  DefaiElement,
+  ElementContext,
+  ElementMetadata,
+  ElementPermissions,
+  ElementSettings,
+  ElementSize
+} from '@defai/element-sdk';
 
 export class BasicElement extends DefaiElement {
-  metadata = {
+  readonly metadata: ElementMetadata = {
     id: 'basic-element',
     name: 'Basic Element',
     version: '1.0.0',
@@ -22,7 +29,7 @@ export class BasicElement extends DefaiElement {
     tierRequired: 'free'
   };
   
-  permissions = {
+  readonly permissions: ElementPermissions = {
     network: false,
     storage: true,
     notifications: false,
@@ -35,7 +42,7 @@ export class BasicElement extends DefaiElement {
     wallet: false
   };
   
-  async onMount(context) {
+  async onMount(context: ElementContext) {
     console.log('Element mounted');
   }
   
@@ -43,11 +50,11 @@ export class BasicElement extends DefaiElement {
     console.log('Element unmounted');
   }
   
-  async onResize(size) {
+  async onResize(size: ElementSize) {
     console.log('Element resized', size);
   }
   
-  async onSettingsChange(settings) {
+  async onSettingsChange(settings: ElementSettings) {
     console.log('Settings changed', settings);
   }
 }
@@ -55,11 +62,18 @@ export class BasicElement extends DefaiElement {
 
 export const reactTemplate = `
 import React from 'react';
-import { DefaiElement } from '@defai/element-sdk';
+import {
+  DefaiElement,
+  ElementContext,
+  ElementMetadata,
+  ElementPermissions,
+  ElementSettings,
+  ElementSize
+} from '@defai/element-sdk';
 import { createRoot } from 'react-dom/client';
 
 class ReactElement extends DefaiElement {
-  metadata = {
+  readonly metadata: ElementMetadata = {
     id: 'react-element',
     name: 'React Element',
     version: '1.0.0',
@@ -74,7 +88,7 @@ class ReactElement extends DefaiElement {
     tierRequired: 'free'
   };
   
-  permissions = {
+  readonly permissions: ElementPermissions = {
     network: false,
     storage: true,
     notifications: false,
@@ -87,8 +101,12 @@ class ReactElement extends DefaiElement {
     wallet: false
   };
   
-  async onMount(context) {
-    const root = createRoot(document.getElementById('element-root'));
+  async onMount(context: ElementContext) {
+    const container = document.getElementById('element-root');
+    if (!container) {
+      throw new Error('Element root not found');
+    }
+    const root = createRoot(container);
     root.render(<App context={context} />);
   }
   
@@ -96,16 +114,16 @@ class ReactElement extends DefaiElement {
     // Cleanup
   }
   
-  async onResize(size) {
+  async onResize(size: ElementSize) {
     // Handle resize
   }
   
-  async onSettingsChange(settings) {
+  async onSettingsChange(settings: ElementSettings) {
     // Handle settings change
   }
 }
 
-function App({ context }) {
+function App({ context }: { context: ElementContext }) {
   return (
     <div style={{ padding: '20px' }}>
       <h1>Hello from React Element!</h1>
@@ -127,4 +145,4 @@ export function getTemplate(name: string): string {
     default:
       return basicTemplate;
   }
-} 
+}
