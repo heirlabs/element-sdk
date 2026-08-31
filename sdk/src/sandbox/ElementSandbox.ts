@@ -10,6 +10,17 @@ export class ElementSandbox {
   private permissions: ElementPermissions;
   private elementId: string;
   private messageHandlers: Map<string, Function> = new Map();
+  private messageChannelActive: boolean = false;
+  private readonly messageListener = (event: MessageEvent): void => {
+    if (event.source !== this.iframe?.contentWindow) return;
+
+    const { type, data } = event.data;
+    const handler = this.messageHandlers.get(type);
+
+    if (handler) {
+      handler(data);
+    }
+  };
 
   constructor(elementId: string, permissions: ElementPermissions) {
     this.elementId = elementId;
@@ -95,6 +106,10 @@ export class ElementSandbox {
    * Destroy the sandbox
    */
   destroy(): void {
+    if (this.messageChannelActive) {
+      window.removeEventListener('message', this.messageListener);
+      this.messageChannelActive = false;
+    }
     if (this.iframe) {
       this.iframe.remove();
       this.iframe = undefined;
@@ -127,16 +142,9 @@ export class ElementSandbox {
    * Setup message channel for communication
    */
   private setupMessageChannel(): void {
-    window.addEventListener('message', (event) => {
-      if (event.source !== this.iframe?.contentWindow) return;
-      
-      const { type, data } = event.data;
-      const handler = this.messageHandlers.get(type);
-      
-      if (handler) {
-        handler(data);
-      }
-    });
+    if (this.messageChannelActive) return;
+    window.addEventListener('message', this.messageListener);
+    this.messageChannelActive = true;
   }
 
   /**
@@ -196,4 +204,4 @@ export class ElementSandbox {
 
     return `{${Object.entries(proxy).map(([k, v]) => `${k}: ${v}`).join(',')}}`;
   }
-} 
+}

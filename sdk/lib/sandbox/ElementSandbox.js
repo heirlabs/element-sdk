@@ -8,6 +8,16 @@ exports.ElementSandbox = void 0;
 class ElementSandbox {
     constructor(elementId, permissions) {
         this.messageHandlers = new Map();
+        this.messageChannelActive = false;
+        this.messageListener = (event) => {
+            if (event.source !== this.iframe?.contentWindow)
+                return;
+            const { type, data } = event.data;
+            const handler = this.messageHandlers.get(type);
+            if (handler) {
+                handler(data);
+            }
+        };
         this.elementId = elementId;
         this.permissions = permissions;
     }
@@ -81,6 +91,10 @@ class ElementSandbox {
      * Destroy the sandbox
      */
     destroy() {
+        if (this.messageChannelActive) {
+            window.removeEventListener('message', this.messageListener);
+            this.messageChannelActive = false;
+        }
         if (this.iframe) {
             this.iframe.remove();
             this.iframe = undefined;
@@ -109,15 +123,10 @@ class ElementSandbox {
      * Setup message channel for communication
      */
     setupMessageChannel() {
-        window.addEventListener('message', (event) => {
-            if (event.source !== this.iframe?.contentWindow)
-                return;
-            const { type, data } = event.data;
-            const handler = this.messageHandlers.get(type);
-            if (handler) {
-                handler(data);
-            }
-        });
+        if (this.messageChannelActive)
+            return;
+        window.addEventListener('message', this.messageListener);
+        this.messageChannelActive = true;
     }
     /**
      * Get Content Security Policy
