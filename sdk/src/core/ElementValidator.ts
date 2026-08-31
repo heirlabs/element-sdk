@@ -28,7 +28,8 @@ export class ElementValidator {
       // Check required metadata fields
       const requiredFields = ['id', 'name', 'version', 'author', 'description', 'category'];
       requiredFields.forEach(field => {
-        if (!(field in manifest.metadata)) {
+        const value = manifest.metadata[field as keyof typeof manifest.metadata];
+        if (typeof value !== 'string' || value.trim().length === 0) {
           errors.push({
             code: 'MISSING_METADATA_FIELD',
             message: `Metadata must include ${field}`,
@@ -38,7 +39,7 @@ export class ElementValidator {
       });
 
       // Validate ID format
-      if (manifest.metadata.id && !/^[a-z0-9-]+$/.test(manifest.metadata.id)) {
+      if (manifest.metadata.id?.trim() && !/^[a-z0-9-]+$/.test(manifest.metadata.id)) {
         errors.push({
           code: 'INVALID_ID_FORMAT',
           message: 'Element ID must contain only lowercase letters, numbers, and hyphens',
@@ -47,7 +48,7 @@ export class ElementValidator {
       }
 
       // Validate version format
-      if (manifest.metadata.version && !/^\d+\.\d+\.\d+$/.test(manifest.metadata.version)) {
+      if (manifest.metadata.version?.trim() && !/^\d+\.\d+\.\d+$/.test(manifest.metadata.version)) {
         errors.push({
           code: 'INVALID_VERSION_FORMAT',
           message: 'Version must follow semantic versioning (e.g., 1.0.0)',
@@ -272,4 +273,4 @@ export class ElementValidator {
     
     return true;
   }
-} 
+}
