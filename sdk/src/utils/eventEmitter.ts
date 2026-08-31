@@ -84,7 +84,7 @@ export class ElementEventEmitter extends EventEmitter {
    */
   waitFor(event: string, timeout?: number): Promise<any> {
     return new Promise((resolve, reject) => {
-      if (timeout) {
+      if (timeout !== undefined) {
         this.onceWithTimeout(event, (result) => {
           if (result instanceof Error) {
             reject(result);
@@ -97,4 +97,4 @@ export class ElementEventEmitter extends EventEmitter {
       }
     });
   }
-} 
+}
