@@ -14,7 +14,7 @@ class TestCommand {
     async execute() {
         console.log(chalk_1.default.blue('🧪 Running element tests...'));
         console.log();
-        const args = ['test'];
+        const args = [];
         if (this.options.watch) {
             args.push('--watch');
         }
