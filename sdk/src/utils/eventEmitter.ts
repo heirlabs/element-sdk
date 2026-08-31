@@ -38,10 +38,11 @@ export class ElementEventEmitter extends EventEmitter {
    * Get event history
    */
   getHistory(event?: string): Array<{ event: string; data: any; timestamp: number }> {
-    if (event) {
-      return this.eventHistory.filter(e => e.event === event);
-    }
-    return [...this.eventHistory];
+    const history = event !== undefined
+      ? this.eventHistory.filter(entry => entry.event === event)
+      : this.eventHistory;
+
+    return history.map(entry => ({ ...entry }));
   }
 
   /**
@@ -97,4 +98,4 @@ export class ElementEventEmitter extends EventEmitter {
       }
     });
   }
-} 
+}
