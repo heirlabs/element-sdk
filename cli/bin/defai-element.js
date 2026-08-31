@@ -11,8 +11,7 @@ if (isDev) {
   // Development: run TypeScript directly
   cliPath = path.resolve(__dirname, '../src/index.ts');
   const child = spawn('npx', ['ts-node', cliPath, ...process.argv.slice(2)], {
-    stdio: 'inherit',
-    cwd: path.resolve(__dirname, '..')
+    stdio: 'inherit'
   });
   
   child.on('exit', (code) => {
@@ -22,4 +21,4 @@ if (isDev) {
   // Production: run compiled JavaScript
   cliPath = path.resolve(__dirname, '../lib/index.js');
   require(cliPath);
-} 
+}
