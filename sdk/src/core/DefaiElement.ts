@@ -103,7 +103,13 @@ export abstract class DefaiElement extends EventEmitter {
     this.context = context;
     this.mounted = true;
     this.emit('lifecycle', { event: 'mount' } as { event: ElementLifecycleEvent });
-    await this.onMount(context);
+    try {
+      await this.onMount(context);
+    } catch (error) {
+      this.mounted = false;
+      this.context = undefined;
+      throw error;
+    }
   }
 
   async _unmount(): Promise<void> {
@@ -140,4 +146,4 @@ export abstract class DefaiElement extends EventEmitter {
   protected get currentContext(): ElementContext | undefined {
     return this.context;
   }
-} 
+}
