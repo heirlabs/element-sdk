@@ -74,7 +74,7 @@ class ElementEventEmitter extends events_1.EventEmitter {
      */
     waitFor(event, timeout) {
         return new Promise((resolve, reject) => {
-            if (timeout) {
+            if (timeout !== undefined) {
                 this.onceWithTimeout(event, (result) => {
                     if (result instanceof Error) {
                         reject(result);
