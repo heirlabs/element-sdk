@@ -2,6 +2,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import chalk from 'chalk';
 import ora from 'ora';
+import { ElementValidator } from '@defai/element-validator';
 
 export interface ValidateOptions {
   strict: boolean;
@@ -83,6 +84,20 @@ export class ValidateCommand {
       }
 
       const manifest = await fs.readJson(manifestPath);
+
+      // The SDK contract nests metadata in ElementManifest. Keep accepting the
+      // documented legacy flat manifest below, but validate canonical manifests
+      // with the SDK validator so both packages use the same schema.
+      if ('metadata' in manifest) {
+        const result = ElementValidator.validateManifest(manifest);
+        result.errors.forEach(error => {
+          issues.push({ type: 'error', message: error.message });
+        });
+        result.warnings.forEach(warning => {
+          issues.push({ type: 'warning', message: warning.message });
+        });
+        return;
+      }
       
       // Required fields
       const requiredFields = ['id', 'name', 'version', 'description', 'category'];
@@ -177,4 +192,4 @@ export class ValidateCommand {
       }
     }
   }
-} 
+}
