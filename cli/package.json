@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "postbuild": "node -e \"const fs=require('fs');fs.mkdirSync('lib/jest',{recursive:true});fs.copyFileSync('src/jest/jest.config.js','lib/jest/jest.config.js')\"",
     "dev": "tsc --watch",
     "test": "jest",
     "lint": "eslint src --ext .ts",
