@@ -149,12 +149,8 @@ export class ElementSandbox {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' data:",
-      "connect-src 'none'"
+      this.permissions.network ? "connect-src *" : "connect-src 'none'"
     ];
-
-    if (this.permissions.network) {
-      policies.push("connect-src *");
-    }
 
     return policies.join('; ');
   }
@@ -196,4 +192,4 @@ export class ElementSandbox {
 
     return `{${Object.entries(proxy).map(([k, v]) => `${k}: ${v}`).join(',')}}`;
   }
-} 
+}
