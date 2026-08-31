@@ -37,11 +37,21 @@ class BuildCommand {
             }
             const stats = await new Promise((resolve, reject) => {
                 compiler.run((err, stats) => {
-                    if (err) {
-                        reject(err);
-                        return;
-                    }
-                    resolve(stats);
+                    compiler.close((closeError) => {
+                        if (err) {
+                            reject(err);
+                            return;
+                        }
+                        if (closeError) {
+                            reject(closeError);
+                            return;
+                        }
+                        if (!stats) {
+                            reject(new Error('Webpack did not return build stats'));
+                            return;
+                        }
+                        resolve(stats);
+                    });
                 });
             });
             // Handle build results

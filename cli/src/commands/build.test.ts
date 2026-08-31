@@ -49,4 +49,19 @@ describe('BuildCommand', () => {
 
     expect(compiler.close).toHaveBeenCalledTimes(1);
   });
+
+  it('closes the compiler when the build fails', async () => {
+    const buildError = new Error('build failed');
+    const compiler = {
+      run: jest.fn((callback: (error: Error) => void) => callback(buildError)),
+      close: jest.fn((callback: (error?: Error) => void) => callback())
+    };
+    (webpack as unknown as jest.Mock).mockReturnValue(compiler);
+
+    await expect(
+      new BuildCommand({ minify: true, sourcemap: false, analyze: false }).execute()
+    ).rejects.toBe(buildError);
+
+    expect(compiler.close).toHaveBeenCalledTimes(1);
+  });
 });
