@@ -33,8 +33,10 @@ export class ValidateCommand {
       // Report results
       const errors = issues.filter(i => i.type === 'error');
       const warnings = issues.filter(i => i.type === 'warning');
+      const validationFailed =
+        errors.length > 0 || (this.options.strict && warnings.length > 0);
 
-      if (errors.length > 0) {
+      if (validationFailed) {
         spinner.fail('Validation failed');
         console.log();
         console.log(chalk.red('❌ Errors:'));
@@ -60,7 +62,7 @@ export class ValidateCommand {
 
       console.log();
 
-      if (errors.length > 0) {
+      if (validationFailed) {
         throw new Error('Validation failed');
       }
 
@@ -177,4 +179,4 @@ export class ValidateCommand {
       }
     }
   }
-} 
+}
