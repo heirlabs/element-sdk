@@ -65,6 +65,18 @@ export class ElementValidator {
             field: 'metadata.minSize'
           });
         }
+
+        if (manifest.metadata.defaultSize &&
+            (manifest.metadata.defaultSize.width < manifest.metadata.minSize.width ||
+             manifest.metadata.defaultSize.width > manifest.metadata.maxSize.width ||
+             manifest.metadata.defaultSize.height < manifest.metadata.minSize.height ||
+             manifest.metadata.defaultSize.height > manifest.metadata.maxSize.height)) {
+          errors.push({
+            code: 'DEFAULT_SIZE_OUT_OF_BOUNDS',
+            message: 'Default size must be within minimum and maximum size constraints',
+            field: 'metadata.defaultSize'
+          });
+        }
       }
 
       // Validate price
@@ -272,4 +284,4 @@ export class ElementValidator {
     
     return true;
   }
-} 
+}
