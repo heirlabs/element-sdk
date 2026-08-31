@@ -41,4 +41,18 @@ describe('DevCommand port validation', () => {
     expect(mockWebpack).not.toHaveBeenCalled();
     expect(mockStart).not.toHaveBeenCalled();
   });
+
+  it('passes a valid port to the development server as a number', async () => {
+    const command = new DevCommand({
+      port: '3000',
+      host: 'localhost',
+      env: 'development',
+      open: false,
+    });
+
+    await command.execute();
+
+    expect(mockDevServer.mock.calls[0][0]).toEqual(expect.objectContaining({ port: 3000 }));
+    expect(mockStart).toHaveBeenCalledTimes(1);
+  });
 });

@@ -16,7 +16,10 @@ class DevCommand {
     async execute() {
         const spinner = (0, ora_1.default)('Starting development server...').start();
         try {
-            const port = parseInt(this.options.port, 10);
+            const port = Number(this.options.port);
+            if (!Number.isInteger(port) || port < 1 || port > 65535) {
+                throw new Error(`Invalid port: ${this.options.port}`);
+            }
             const host = this.options.host;
             // Create webpack configuration
             const config = (0, webpack_config_1.createWebpackConfig)({

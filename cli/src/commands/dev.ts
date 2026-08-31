@@ -18,7 +18,10 @@ export class DevCommand {
     const spinner = ora('Starting development server...').start();
     
     try {
-      const port = parseInt(this.options.port, 10);
+      const port = Number(this.options.port);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error(`Invalid port: ${this.options.port}`);
+      }
       const host = this.options.host;
       
       // Create webpack configuration
@@ -74,4 +77,4 @@ export class DevCommand {
       throw error;
     }
   }
-} 
+}
