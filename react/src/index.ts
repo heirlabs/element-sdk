@@ -100,9 +100,15 @@ export function useElementTheme() {
       setTheme(e.matches ? 'dark' : 'light');
     };
     
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handler);
+      return () => mediaQuery.removeEventListener('change', handler);
+    }
+
+    // Safari 13 and older WebViews expose the legacy MediaQueryList API.
+    mediaQuery.addListener(handler);
+    return () => mediaQuery.removeListener(handler);
   }, []);
   
   return theme;
-} 
+}
