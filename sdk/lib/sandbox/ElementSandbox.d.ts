@@ -38,6 +38,15 @@ export declare class ElementSandbox {
      */
     private getCSP;
     /**
+     * Escape a value placed in a double-quoted HTML attribute.
+     */
+    private escapeHtmlAttribute;
+    /**
+     * Prevent untrusted element code or styles from breaking out of their
+     * embedding tags inside srcdoc.
+     */
+    private escapeEmbeddedMarkup;
+    /**
      * Create API proxy for the element
      */
     private createAPIProxy;
