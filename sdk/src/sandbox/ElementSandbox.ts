@@ -29,7 +29,9 @@ export class ElementSandbox {
       this.iframe.sandbox.add('allow-clipboard-write');
     }
 
-    // Set CSP
+    // Keep the iframe attribute for hosts that honor it. srcdoc documents
+    // still need the meta policy in loadElement(); the attribute is not
+    // applied to srcdoc in current browsers.
     this.iframe.setAttribute('csp', this.getCSP());
     
     // Style the iframe
@@ -51,13 +53,18 @@ export class ElementSandbox {
       throw new Error('Sandbox not created');
     }
 
+    const csp = this.escapeHtmlAttribute(this.getCSP());
+    const safeStyles = styles ? this.escapeEmbeddedMarkup(styles) : '';
+    const safeCode = this.escapeEmbeddedMarkup(code);
+
     const html = `
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8">
+          <meta http-equiv="Content-Security-Policy" content="${csp}">
           <meta name="viewport" content="width=device-width, initial-scale=1">
-          ${styles ? `<style>${styles}</style>` : ''}
+          ${safeStyles ? `<style>${safeStyles}</style>` : ''}
           <script>
             // Element API proxy
             window.elementAPI = ${this.createAPIProxy()};
@@ -83,7 +90,7 @@ export class ElementSandbox {
         </head>
         <body>
           <div id="element-root"></div>
-          <script>${code}</script>
+          <script>${safeCode}</script>
         </body>
       </html>
     `;
@@ -143,20 +150,40 @@ export class ElementSandbox {
    * Get Content Security Policy
    */
   private getCSP(): string {
-    const policies = [
+    // Only an explicit boolean true grants network. Truthy non-booleans
+    // (1, "yes") must not open connect-src; CSP keeps the first
+    // connect-src directive and ignores later duplicates.
+    const connectSrc =
+      this.permissions.network === true ? "connect-src *" : "connect-src 'none'";
+
+    return [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' data:",
-      "connect-src 'none'"
-    ];
+      connectSrc,
+    ].join('; ');
+  }
 
-    if (this.permissions.network) {
-      policies.push("connect-src *");
-    }
+  /**
+   * Escape a value placed in a double-quoted HTML attribute.
+   */
+  private escapeHtmlAttribute(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;');
+  }
 
-    return policies.join('; ');
+  /**
+   * Prevent untrusted element code or styles from breaking out of their
+   * embedding tags inside srcdoc.
+   */
+  private escapeEmbeddedMarkup(value: string): string {
+    return value
+      .replace(/<\/script/gi, '<\\/script')
+      .replace(/<\/style/gi, '<\\/style');
   }
 
   /**
