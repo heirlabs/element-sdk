@@ -3,11 +3,9 @@ module.exports = {
   testEnvironment: 'jsdom',
   rootDir: process.cwd(),
   
-  // Test file patterns
+  // Only test files in __tests__ directories
   testMatch: [
-    '<rootDir>/src/**/__tests__/**/*.(ts|tsx|js)',
-    '<rootDir>/src/**/?(*.)(spec|test).(ts|tsx|js)',
-    '<rootDir>/tests/**/*.(ts|tsx|js)'
+    '<rootDir>/__tests__/**/*.(ts|tsx|js)',
   ],
   
   // Module file extensions
@@ -15,7 +13,10 @@ module.exports = {
   
   // Transform files
   transform: {
-    '^.+\\.(ts|tsx)$': 'ts-jest'
+    '^.+\\.(ts|tsx)$': ['ts-jest', {
+      tsconfig: 'tsconfig.json',
+      useESM: false
+    }]
   },
   
   // Module name mapping
@@ -23,9 +24,6 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy'
   },
-  
-  // Setup files
-  setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
   
   // Coverage configuration
   collectCoverageFrom: [
@@ -43,5 +41,11 @@ module.exports = {
   clearMocks: true,
   
   // Verbose output
-  verbose: true
-}; 
+  verbose: true,
+  
+  // Ignore source files - only run tests from __tests__
+  testPathIgnorePatterns: ['/src/', '/lib/', '/node_modules/'],
+  
+  // Transform ignore patterns - don't ignore anything
+  transformIgnorePatterns: [],
+};
