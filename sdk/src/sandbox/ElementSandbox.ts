@@ -10,6 +10,8 @@ export class ElementSandbox {
   private permissions: ElementPermissions;
   private elementId: string;
   private messageHandlers: Map<string, Function> = new Map();
+  private messageListener?: (event: MessageEvent) => void;
+  private channelAttached: boolean = false;
 
   constructor(elementId: string, permissions: ElementPermissions) {
     this.elementId = elementId;
@@ -29,7 +31,7 @@ export class ElementSandbox {
       this.iframe.sandbox.add('allow-clipboard-write');
     }
 
-    // Set CSP
+    // Also set CSP attribute on iframe (for non-srcdoc loads)
     this.iframe.setAttribute('csp', this.getCSP());
     
     // Style the iframe
@@ -51,13 +53,20 @@ export class ElementSandbox {
       throw new Error('Sandbox not created');
     }
 
+    const csp = this.getCSP();
+    
+    // Neutralize breakout sequences in code and styles
+    const safeCode = this.neutralizeBreakouts(code);
+    const safeStyles = styles ? this.neutralizeBreakouts(styles) : '';
+
     const html = `
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
-          ${styles ? `<style>${styles}</style>` : ''}
+          <meta http-equiv="Content-Security-Policy" content="${csp}">
+          ${safeStyles ? `<style>${safeStyles}</style>` : ''}
           <script>
             // Element API proxy
             window.elementAPI = ${this.createAPIProxy()};
@@ -83,7 +92,7 @@ export class ElementSandbox {
         </head>
         <body>
           <div id="element-root"></div>
-          <script>${code}</script>
+          <script>${safeCode}</script>
         </body>
       </html>
     `;
@@ -92,14 +101,30 @@ export class ElementSandbox {
   }
 
   /**
+   * Neutralize </script> and </style> breakout sequences
+   */
+  private neutralizeBreakouts(input: string): string {
+    return input
+      .replace(/<\/script>/gi, '<\\/script>')
+      .replace(/<\/style>/gi, '<\\/style>');
+  }
+
+  /**
    * Destroy the sandbox
    */
   destroy(): void {
+    // Remove the message listener before removing iframe
+    if (this.messageListener && window.removeEventListener) {
+      window.removeEventListener('message', this.messageListener);
+      this.messageListener = undefined;
+    }
+    
     if (this.iframe) {
       this.iframe.remove();
       this.iframe = undefined;
     }
     this.messageHandlers.clear();
+    this.channelAttached = false;
   }
 
   /**
@@ -127,7 +152,11 @@ export class ElementSandbox {
    * Setup message channel for communication
    */
   private setupMessageChannel(): void {
-    window.addEventListener('message', (event) => {
+    // Don't attach if already attached
+    if (this.channelAttached) return;
+    
+    // Create a named listener function for proper removal
+    this.messageListener = (event: MessageEvent) => {
       if (event.source !== this.iframe?.contentWindow) return;
       
       const { type, data } = event.data;
@@ -136,11 +165,14 @@ export class ElementSandbox {
       if (handler) {
         handler(data);
       }
-    });
+    };
+    
+    window.addEventListener('message', this.messageListener);
+    this.channelAttached = true;
   }
 
   /**
-   * Get Content Security Policy
+   * Get Content Security Policy - selects exactly one connect-src directive
    */
   private getCSP(): string {
     const policies = [
@@ -149,14 +181,15 @@ export class ElementSandbox {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' data:",
-      "connect-src 'none'"
     ];
 
-    if (this.permissions.network) {
-      policies.push("connect-src *");
+    if (this.permissions.network === true) {
+      // Network permission granted - allow all connections
+      return policies.concat("connect-src *").join('; ');
+    } else {
+      // No network permission - block all connections
+      return policies.concat("connect-src 'none'").join('; ');
     }
-
-    return policies.join('; ');
   }
 
   /**
@@ -196,4 +229,4 @@ export class ElementSandbox {
 
     return `{${Object.entries(proxy).map(([k, v]) => `${k}: ${v}`).join(',')}}`;
   }
-} 
+}

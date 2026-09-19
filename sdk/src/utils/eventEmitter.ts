@@ -38,10 +38,13 @@ export class ElementEventEmitter extends EventEmitter {
    * Get event history
    */
   getHistory(event?: string): Array<{ event: string; data: any; timestamp: number }> {
-    if (event) {
-      return this.eventHistory.filter(e => e.event === event);
+    // Explicit undefined check - empty string is a valid event name
+    if (event !== undefined) {
+      return this.eventHistory
+        .filter(e => e.event === event)
+        .map(e => ({ ...e })); // Return fresh copies to prevent mutation
     }
-    return [...this.eventHistory];
+    return this.eventHistory.map(e => ({ ...e })); // Return fresh copies
   }
 
   /**
@@ -81,10 +84,12 @@ export class ElementEventEmitter extends EventEmitter {
 
   /**
    * Wait for event (promise-based)
+   * Use `timeout != null` to distinguish omitted timeout (undefined) from explicit 0
    */
   waitFor(event: string, timeout?: number): Promise<any> {
     return new Promise((resolve, reject) => {
-      if (timeout) {
+      // Check for explicit timeout (including 0), not just truthy
+      if (timeout != null) {
         this.onceWithTimeout(event, (result) => {
           if (result instanceof Error) {
             reject(result);
@@ -97,4 +102,4 @@ export class ElementEventEmitter extends EventEmitter {
       }
     });
   }
-} 
+}

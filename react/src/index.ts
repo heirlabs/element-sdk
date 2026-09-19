@@ -59,15 +59,16 @@ export function useElementEvents() {
 }
 
 /**
- * Hook for element size
+ * Hook for element size with ResizeObserver support
  */
 export function useElementSize() {
   const [size, setSize] = useState({ width: 400, height: 600 });
+  const observerRef = useRef<ResizeObserver | null>(null);
   
   useEffect(() => {
+    const container = document.getElementById('element-root');
+    
     const handleResize = () => {
-      // In production, get size from element container
-      const container = document.getElementById('element-root');
       if (container) {
         setSize({
           width: container.clientWidth,
@@ -76,33 +77,56 @@ export function useElementSize() {
       }
     };
     
-    window.addEventListener('resize', handleResize);
+    // Initial size
     handleResize();
     
-    return () => window.removeEventListener('resize', handleResize);
+    // Try to use ResizeObserver for container-only resizes
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(handleResize);
+      observer.observe(container);
+      observerRef.current = observer;
+    }
+    
+    // Fallback: window resize listener
+    window.addEventListener('resize', handleResize);
+    
+    return () => {
+      if (observer) {
+        observer.disconnect();
+        observerRef.current = null;
+      }
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
   
   return size;
 }
 
 /**
- * Hook for element theme
+ * Hook for element theme with legacy MediaQueryList support
  */
 export function useElementTheme() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   
   useEffect(() => {
-    // In production, get theme from element context
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     setTheme(mediaQuery.matches ? 'dark' : 'light');
     
-    const handler = (e: MediaQueryListEvent) => {
-      setTheme(e.matches ? 'dark' : 'light');
+    const handler = (e: MediaQueryListEvent | MediaQueryList) => {
+      const matches = 'matches' in e ? e.matches : (e as MediaQueryList).matches;
+      setTheme(matches ? 'dark' : 'light');
     };
     
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
+    // Use modern API when available, fall back to legacy
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handler as EventListener);
+      return () => mediaQuery.removeEventListener('change', handler as EventListener);
+    } else if (typeof mediaQuery.addListener === 'function') {
+      mediaQuery.addListener(handler);
+      return () => mediaQuery.removeListener(handler);
+    }
   }, []);
   
   return theme;
-} 
+}

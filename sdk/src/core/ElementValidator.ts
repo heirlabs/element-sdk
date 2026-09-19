@@ -15,6 +15,20 @@ export class ElementValidator {
    * Validate a element manifest
    */
   static validateManifest(manifest: ElementManifest): ElementValidationResult {
+    // Reject non-object inputs (null, undefined, primitives, arrays) upfront
+    // with a stable INVALID_MANIFEST error instead of throwing or misclassifying
+    if (manifest === null || manifest === undefined ||
+        typeof manifest !== 'object' || Array.isArray(manifest)) {
+      return {
+        valid: false,
+        errors: [{
+          code: 'INVALID_MANIFEST',
+          message: 'Element manifest must be a non-null object'
+        }],
+        warnings: []
+      };
+    }
+
     const errors: ValidationError[] = [];
     const warnings: ValidationWarning[] = [];
 
@@ -28,7 +42,10 @@ export class ElementValidator {
       // Check required metadata fields
       const requiredFields = ['id', 'name', 'version', 'author', 'description', 'category'];
       requiredFields.forEach(field => {
-        if (!(field in manifest.metadata)) {
+        const value = manifest.metadata[field as keyof typeof manifest.metadata];
+        if (!(field in manifest.metadata) || 
+            typeof value !== 'string' || 
+            value.trim() === '') {
           errors.push({
             code: 'MISSING_METADATA_FIELD',
             message: `Metadata must include ${field}`,
@@ -37,8 +54,9 @@ export class ElementValidator {
         }
       });
 
-      // Validate ID format
-      if (manifest.metadata.id && !/^[a-z0-9-]+$/.test(manifest.metadata.id)) {
+      // Validate ID format (only if id is present and non-blank string)
+      const idValue = manifest.metadata.id;
+      if (typeof idValue === 'string' && idValue.trim() !== '' && !/^[a-z0-9-]+$/.test(idValue)) {
         errors.push({
           code: 'INVALID_ID_FORMAT',
           message: 'Element ID must contain only lowercase letters, numbers, and hyphens',
@@ -46,8 +64,9 @@ export class ElementValidator {
         });
       }
 
-      // Validate version format
-      if (manifest.metadata.version && !/^\d+\.\d+\.\d+$/.test(manifest.metadata.version)) {
+      // Validate version format (only if version is present and non-blank string)
+      const versionValue = manifest.metadata.version;
+      if (typeof versionValue === 'string' && versionValue.trim() !== '' && !/^\d+\.\d+\.\d+$/.test(versionValue)) {
         errors.push({
           code: 'INVALID_VERSION_FORMAT',
           message: 'Version must follow semantic versioning (e.g., 1.0.0)',
@@ -64,6 +83,30 @@ export class ElementValidator {
             message: 'Minimum size cannot be larger than maximum size',
             field: 'metadata.minSize'
           });
+        }
+      }
+
+      // Validate defaultSize against minSize and maxSize bounds
+      if (manifest.metadata.defaultSize) {
+        if (manifest.metadata.minSize) {
+          if (manifest.metadata.defaultSize.width < manifest.metadata.minSize.width ||
+              manifest.metadata.defaultSize.height < manifest.metadata.minSize.height) {
+            errors.push({
+              code: 'DEFAULT_SIZE_BELOW_MIN',
+              message: 'defaultSize cannot be smaller than minSize',
+              field: 'metadata.defaultSize'
+            });
+          }
+        }
+        if (manifest.metadata.maxSize) {
+          if (manifest.metadata.defaultSize.width > manifest.metadata.maxSize.width ||
+              manifest.metadata.defaultSize.height > manifest.metadata.maxSize.height) {
+            errors.push({
+              code: 'DEFAULT_SIZE_ABOVE_MAX',
+              message: 'defaultSize cannot be larger than maxSize',
+              field: 'metadata.defaultSize'
+            });
+          }
         }
       }
 
@@ -129,21 +172,39 @@ export class ElementValidator {
         });
       }
 
-      // Validate resource limits
-      if (manifest.permissions.maxMemory && manifest.permissions.maxMemory > 100) {
-        warnings.push({
-          code: 'HIGH_MEMORY_LIMIT',
-          message: 'Memory limit exceeds recommended 100MB',
-          field: 'permissions.maxMemory'
-        });
+      // Validate resource limits - reject non-positive, non-finite values
+      if (manifest.permissions.maxMemory !== undefined) {
+        const mem = manifest.permissions.maxMemory;
+        if (typeof mem !== 'number' || !Number.isFinite(mem) || mem <= 0) {
+          errors.push({
+            code: 'INVALID_MEMORY_LIMIT',
+            message: 'maxMemory must be a positive finite number',
+            field: 'permissions.maxMemory'
+          });
+        } else if (mem > 100) {
+          warnings.push({
+            code: 'HIGH_MEMORY_LIMIT',
+            message: 'Memory limit exceeds recommended 100MB',
+            field: 'permissions.maxMemory'
+          });
+        }
       }
 
-      if (manifest.permissions.maxCpu && manifest.permissions.maxCpu > 50) {
-        warnings.push({
-          code: 'HIGH_CPU_LIMIT',
-          message: 'CPU limit exceeds recommended 50%',
-          field: 'permissions.maxCpu'
-        });
+      if (manifest.permissions.maxCpu !== undefined) {
+        const cpu = manifest.permissions.maxCpu;
+        if (typeof cpu !== 'number' || !Number.isFinite(cpu) || cpu <= 0) {
+          errors.push({
+            code: 'INVALID_CPU_LIMIT',
+            message: 'maxCpu must be a positive finite number',
+            field: 'permissions.maxCpu'
+          });
+        } else if (cpu > 50) {
+          warnings.push({
+            code: 'HIGH_CPU_LIMIT',
+            message: 'CPU limit exceeds recommended 50%',
+            field: 'permissions.maxCpu'
+          });
+        }
       }
     }
 
@@ -197,6 +258,14 @@ export class ElementValidator {
   }
 
   /**
+   * Get the UTF-8 byte length of a string
+   */
+  private static getUTF8ByteLength(str: string): number {
+    // Use TextEncoder for UTF-8 byte length (works in modern browsers and Node.js)
+    return new TextEncoder().encode(str).length;
+  }
+
+  /**
    * Validate element code
    */
   static validateCode(code: string): ElementValidationResult {
@@ -237,13 +306,14 @@ export class ElementValidator {
       }
     });
 
-    // Check code size
-    if (code.length > 1000000) {
+    // Check code size using UTF-8 byte length
+    const byteLength = this.getUTF8ByteLength(code);
+    if (byteLength > 1000000) {
       errors.push({
         code: 'CODE_TOO_LARGE',
         message: 'Element code exceeds 1MB limit'
       });
-    } else if (code.length > 500000) {
+    } else if (byteLength > 500000) {
       warnings.push({
         code: 'LARGE_CODE_SIZE',
         message: 'Element code is large and may affect performance'
@@ -272,4 +342,4 @@ export class ElementValidator {
     
     return true;
   }
-} 
+}
